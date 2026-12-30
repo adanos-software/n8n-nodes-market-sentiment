@@ -41,7 +41,7 @@ Supported sources:
 
 Get an API key:
 
-- [https://adanos.org/reddit-stock-sentiment#api-form](https://adanos.org/reddit-stock-sentiment#api-form)
+- [https://adanos.com/register](https://adanos.com/register)
 
 ## Credential
 
@@ -59,7 +59,7 @@ Use this for pre-market scans, manual comparisons, and one-shot ticker lookups.
 
 Inputs:
 
-- `tickers`: comma-separated list like `AAPL,NVDA,TSLA`
+- `tickers`: comma-separated list like `AAPL,NVDA,TSLA`. The node sends one request per source for every 10 tickers
 - `sources`: any mix of `reddit`, `x`, `news`, `polymarket`
 - `days`: lookback window, `1` to `90`
 - `outputMode`
@@ -108,12 +108,13 @@ Combined snapshot example:
   "averageBearishPct": 15,
   "averageSentimentScore": 0.16,
   "coverage": 3,
-  "sourceAlignment": "divergent",
+  "sourceAlignment": "aligned_bullish",
   "sources": {
     "news": {
       "sourceLabel": "Finance News",
       "buzzScore": 43.9,
       "bullishPct": 80,
+      "bearishPct": 8,
       "activity": 25,
       "activityLabel": "mentions",
       "trend": "stable"
@@ -122,6 +123,7 @@ Combined snapshot example:
       "sourceLabel": "X.com",
       "buzzScore": 66.3,
       "bullishPct": 47,
+      "bearishPct": 22,
       "activity": 287,
       "activityLabel": "mentions",
       "trend": "falling"
@@ -129,6 +131,17 @@ Combined snapshot example:
   }
 }
 ```
+
+`sourceAlignment` compares the bullish with the bearish share in each source. Up to 2 points apart counts as even.
+
+| Value | Meaning |
+| --- | --- |
+| `aligned_bullish` | bullish leads in every source |
+| `aligned_bearish` | bearish leads in every source |
+| `divergent` | bullish leads in one source and bearish in another |
+| `mixed` | at least one source is even, and the others do not contradict each other |
+| `single_source` | only one source has rated mentions |
+| `no_data` | no source has rated mentions |
 
 Enriched item example:
 

@@ -236,35 +236,33 @@ function average(values: Array<number | null | undefined>): number | null {
 	return round(total / numericValues.length);
 }
 
+// Most mentions are neutral, so the bullish share is weighed against the bearish share, never
+// against 50%. Up to 2 points apart counts as even, as in the rankings on adanos.com.
 function calculateAlignment(rows: NormalizedSourceSnapshot[]): CombinedTickerSnapshot['sourceAlignment'] {
-	const bullishValues = rows
-		.map((row) => row.bullishPct)
-		.filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+	const leads = rows
+		.filter((row) => row.bullishPct !== null && row.bearishPct !== null)
+		.map((row) => Math.round(row.bullishPct!) - Math.round(row.bearishPct!));
 
-	if (bullishValues.length === 0) {
+	if (leads.length === 0) {
 		return 'no_data';
 	}
 
-	if (bullishValues.length === 1) {
+	if (leads.length === 1) {
 		return 'single_source';
 	}
 
-	const minValue = Math.min(...bullishValues);
-	const maxValue = Math.max(...bullishValues);
+	const bullish = leads.filter((lead) => lead > 2).length;
+	const bearish = leads.filter((lead) => lead < -2).length;
 
-	if (minValue >= 60) {
+	if (bullish === leads.length) {
 		return 'aligned_bullish';
 	}
 
-	if (maxValue <= 40) {
+	if (bearish === leads.length) {
 		return 'aligned_bearish';
 	}
 
-	if (maxValue - minValue >= 25) {
-		return 'divergent';
-	}
-
-	return 'mixed';
+	return bullish > 0 && bearish > 0 ? 'divergent' : 'mixed';
 }
 
 function safeNumber(value: unknown): number | null {

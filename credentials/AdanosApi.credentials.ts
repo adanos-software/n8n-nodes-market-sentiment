@@ -12,7 +12,7 @@ export class AdanosApi implements ICredentialType {
 
 	displayName = 'Adanos API';
 
-	documentationUrl = 'https://api.adanos.org/docs';
+	documentationUrl = 'https://adanos.com/docs';
 
 	properties: INodeProperties[] = [
 		{
@@ -40,7 +40,8 @@ export class AdanosApi implements ICredentialType {
 	test: ICredentialTestRequest = {
 		request: {
 			baseURL: ADANOS_API_BASE_URL,
-			url: '/reddit/stocks/v1/health',
+			// Health answers without a key, so it would accept a wrong one.
+			url: '/reddit/stocks/v1/stats',
 			method: 'GET' as const,
 		},
 	};

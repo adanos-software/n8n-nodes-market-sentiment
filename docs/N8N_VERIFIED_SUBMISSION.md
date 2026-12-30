@@ -34,8 +34,8 @@ The package already meets the core submission prerequisites:
 
 - npm package: `https://www.npmjs.com/package/n8n-nodes-market-sentiment`
 - repository: `https://github.com/adanos-software/n8n-nodes-market-sentiment`
-- homepage: `https://adanos.org`
-- API key signup: `https://adanos.org/reddit-stock-sentiment#api-form`
+- homepage: `https://adanos.com`
+- API key signup: `https://adanos.com/register`
 - submission docs: `https://docs.n8n.io/integrations/creating-nodes/deploy/submit-community-nodes/`
 - verification guidelines: `https://docs.n8n.io/integrations/creating-nodes/build/reference/verification-guidelines/`
 

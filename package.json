@@ -1,16 +1,16 @@
 {
   "name": "n8n-nodes-market-sentiment",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "n8n community node for Adanos market sentiment data",
   "license": "MIT",
-  "homepage": "https://adanos.org",
+  "homepage": "https://adanos.com",
   "bugs": {
     "url": "https://github.com/adanos-software/n8n-nodes-market-sentiment/issues"
   },
   "author": {
     "name": "Adanos",
-    "email": "contact@adanos.org",
-    "url": "https://adanos.org/"
+    "email": "contact@adanos.com",
+    "url": "https://adanos.com/"
   },
   "repository": {
     "type": "git",

@@ -27,10 +27,10 @@ describe('Market Sentiment helpers', () => {
 
 	it('combines multi-source snapshots into one ticker row', () => {
 		const redditRows = normalizeCompareRows('reddit', [
-			{ ticker: 'AAPL', company_name: 'Apple', buzz_score: 64.2, bullish_pct: 62, mentions: 120, trend: 'rising' },
+			{ ticker: 'AAPL', company_name: 'Apple', buzz_score: 64.2, bullish_pct: 62, bearish_pct: 12, mentions: 120, trend: 'rising' },
 		]);
 		const xRows = normalizeCompareRows('x', [
-			{ ticker: 'AAPL', buzz_score: 68.1, bullish_pct: 65, mentions: 90, unique_tweets: 40, trend: 'rising' },
+			{ ticker: 'AAPL', buzz_score: 68.1, bullish_pct: 65, bearish_pct: 10, mentions: 90, unique_tweets: 40, trend: 'rising' },
 		]);
 
 		const combined = combineSnapshotsByTicker([...redditRows, ...xRows]);
@@ -43,13 +43,19 @@ describe('Market Sentiment helpers', () => {
 		expect(combined[0].sources.reddit?.activityLabel).toBe('mentions');
 	});
 
-	it('marks mixed consensus as divergent when bullish spread is wide', () => {
-		const redditRows = normalizeCompareRows('reddit', [{ ticker: 'TSLA', buzz_score: 80, bullish_pct: 72, mentions: 200 }]);
-		const xRows = normalizeCompareRows('x', [{ ticker: 'TSLA', buzz_score: 79, bullish_pct: 38, mentions: 150 }]);
+	it.each([
+		['aligned_bullish', [33, 16], [51, 12]],
+		['aligned_bearish', [16, 33], [15, 23]],
+		['divergent', [43, 16], [35, 42]],
+		['mixed', [33, 16], [24, 22]],
+		['single_source', [33, 16], [null, null]],
+		['no_data', [null, null], [null, null]],
+	] as const)('weighs bullish against bearish mentions: %s', (alignment, reddit, x) => {
+		const rows = ([['reddit', reddit], ['x', x]] as const).flatMap(([source, [bullish_pct, bearish_pct]]) =>
+			normalizeCompareRows(source, [{ ticker: 'TSLA', bullish_pct, bearish_pct }]),
+		);
 
-		const combined = combineSnapshotsByTicker([...redditRows, ...xRows]);
-
-		expect(combined[0].sourceAlignment).toBe('divergent');
+		expect(combineSnapshotsByTicker(rows)[0].sourceAlignment).toBe(alignment);
 	});
 
 	it('builds raw and per-source result modes', () => {
