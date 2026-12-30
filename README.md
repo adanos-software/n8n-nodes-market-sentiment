@@ -75,7 +75,7 @@ Inputs:
 
 - `source`: `reddit`, `x`, `news`, or `polymarket`
 - `days`: lookback window, `1` to `90`
-- `limit`: `1` to `100`
+- `limit`: `1` to `100` (default `50`)
 - `offset`
 - `assetType`: `all`, `stock`, or `etf`
 

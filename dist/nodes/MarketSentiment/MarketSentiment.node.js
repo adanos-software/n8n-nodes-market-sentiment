@@ -137,8 +137,8 @@ const properties = [
             minValue: 1,
             maxValue: 100,
         },
-        default: 20,
-        description: 'Maximum number of trending stocks to return',
+        default: 50,
+        description: 'Max number of results to return',
         displayOptions: {
             show: {
                 operation: ['getTrendingStocks'],
@@ -221,21 +221,26 @@ class MarketSentiment {
         this.description = {
             displayName: 'Market Sentiment',
             name: 'marketSentiment',
-            icon: 'file:marketSentiment.svg',
+            icon: {
+                light: 'file:marketSentiment.svg',
+                dark: 'file:marketSentiment.dark.svg',
+            },
             group: ['transform'],
             version: 1,
+            subtitle: '={{$parameter["operation"]}}',
             description: 'Get stock snapshots, trending tickers, or enrich incoming items with Adanos market sentiment data',
             defaults: {
                 name: 'Market Sentiment',
             },
-            inputs: ['main'],
-            outputs: ['main'],
+            inputs: [n8n_workflow_1.NodeConnectionTypes.Main],
+            outputs: [n8n_workflow_1.NodeConnectionTypes.Main],
             credentials: [
                 {
                     name: 'adanosApi',
                     required: true,
                 },
             ],
+            usableAsTool: true,
             properties,
         };
     }

@@ -6,6 +6,10 @@ class AdanosApi {
     constructor() {
         this.name = 'adanosApi';
         this.displayName = 'Adanos API';
+        this.icon = {
+            light: 'file:../nodes/MarketSentiment/marketSentiment.svg',
+            dark: 'file:../nodes/MarketSentiment/marketSentiment.dark.svg',
+        };
         this.documentationUrl = 'https://adanos.com/docs';
         this.properties = [
             {

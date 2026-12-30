@@ -1,8 +1,10 @@
 import { cpSync, mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
-const sourceIcon = resolve('nodes/MarketSentiment/marketSentiment.svg');
-const targetIcon = resolve('dist/nodes/MarketSentiment/marketSentiment.svg');
+const sourceDir = resolve('nodes/MarketSentiment');
+const targetDir = resolve('dist/nodes/MarketSentiment');
 
-mkdirSync(dirname(targetIcon), { recursive: true });
-cpSync(sourceIcon, targetIcon);
+mkdirSync(targetDir, { recursive: true });
+for (const icon of ['marketSentiment.svg', 'marketSentiment.dark.svg']) {
+	cpSync(resolve(sourceDir, icon), resolve(targetDir, icon));
+}
