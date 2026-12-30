@@ -2,6 +2,7 @@ import type {
 	IAuthenticateGeneric,
 	ICredentialTestRequest,
 	ICredentialType,
+	Icon,
 	INodeProperties,
 } from 'n8n-workflow';
 
@@ -11,6 +12,11 @@ export class AdanosApi implements ICredentialType {
 	name = 'adanosApi';
 
 	displayName = 'Adanos API';
+
+	icon: Icon = {
+		light: 'file:../nodes/MarketSentiment/marketSentiment.svg',
+		dark: 'file:../nodes/MarketSentiment/marketSentiment.dark.svg',
+	};
 
 	documentationUrl = 'https://adanos.com/docs';
 

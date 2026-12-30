@@ -5,6 +5,7 @@
 - run `npm test`
 - run `npm run typecheck`
 - run `npm run build`
+- run `npm run scan` (the n8n review scanner; it must pass or n8n rejects the version)
 - run `python3 -m pytest /Users/alexschneider/Documents/Privat/Reddit-Sentiment/tests/test_n8n_market_sentiment_node_package.py -q`
 
 ## One-time setup

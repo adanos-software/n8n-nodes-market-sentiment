@@ -6,6 +6,7 @@ const requiredFiles = [
 	resolve('dist/credentials/AdanosApi.credentials.js'),
 	resolve('dist/nodes/MarketSentiment/MarketSentiment.node.js'),
 	resolve('dist/nodes/MarketSentiment/marketSentiment.svg'),
+	resolve('dist/nodes/MarketSentiment/marketSentiment.dark.svg'),
 ];
 
 const missing = requiredFiles.filter((filePath) => !existsSync(filePath));

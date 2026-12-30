@@ -6,7 +6,7 @@ import type {
 	INodeType,
 	INodeTypeDescription,
 } from 'n8n-workflow';
-import { NodeApiError } from 'n8n-workflow';
+import { NodeApiError, NodeConnectionTypes } from 'n8n-workflow';
 
 import { getSourceCompareRows, getTrendingRows } from './GenericFunctions';
 import {
@@ -152,8 +152,8 @@ const properties: INodeProperties[] = [
 			minValue: 1,
 			maxValue: 100,
 		},
-		default: 20,
-		description: 'Maximum number of trending stocks to return',
+		default: 50,
+		description: 'Max number of results to return',
 		displayOptions: {
 			show: {
 				operation: ['getTrendingStocks'],
@@ -236,21 +236,26 @@ export class MarketSentiment implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Market Sentiment',
 		name: 'marketSentiment',
-		icon: 'file:marketSentiment.svg',
+		icon: {
+			light: 'file:marketSentiment.svg',
+			dark: 'file:marketSentiment.dark.svg',
+		},
 		group: ['transform'],
 		version: 1,
+		subtitle: '={{$parameter["operation"]}}',
 		description: 'Get stock snapshots, trending tickers, or enrich incoming items with Adanos market sentiment data',
 		defaults: {
 			name: 'Market Sentiment',
 		},
-		inputs: ['main'],
-		outputs: ['main'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		credentials: [
 			{
 				name: 'adanosApi',
 				required: true,
 			},
 		],
+		usableAsTool: true,
 		properties,
 	};
 

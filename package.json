@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-market-sentiment",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "n8n community node for Adanos market sentiment data",
   "license": "MIT",
   "homepage": "https://adanos.com",
@@ -33,6 +33,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node ./scripts/copy-assets.mjs && node ./scripts/verify-build.mjs",
+    "scan": "npx --yes @n8n/scan-community-package .",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
@@ -46,7 +47,7 @@
     ]
   },
   "peerDependencies": {
-    "n8n-workflow": ">=1.0.0"
+    "n8n-workflow": "*"
   },
   "devDependencies": {
     "@types/node": "^24.2.0",
