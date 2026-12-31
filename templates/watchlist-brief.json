@@ -1,0 +1,492 @@
+{
+  "name": "Email a morning brief of sentiment changes in your stock watchlist",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### How it works\nThis workflow is for private investors who want to know what changed around their stocks before the market opens. Every weekday morning it checks your watchlist on Reddit, X and financial news, compares each stock with your last brief and emails you a table.\n\nStocks with a jump in attention or a swing in mood come first. The readings are saved in an n8n data table for the next comparison.\n\n### Setup\n1. Install the verified community node `n8n-nodes-market-sentiment` (tested with 0.1.6 on n8n 2.50.23) from the nodes panel, or on self-hosted n8n in **Settings > Community nodes**. [Installation help](https://docs.n8n.io/integrations/community-nodes/installation-and-management)\n2. Create a free API key at [adanos.com/register](https://adanos.com/register). The free plan has 250 requests a month and is for personal, non-commercial use.\n3. Add the key as an **Adanos API** credential in **Get watchlist sentiment**.\n4. Add your mail server as an SMTP credential in **Email the brief**.\n5. Enter your tickers and email addresses in **Settings**. Use a company's main symbol, such as GOOGL or BRK, not BRK.B.\n6. Set your time zone in the workflow settings, run the workflow once, then publish it.\n\nThe first brief has no comparison. The workflow creates its data table itself.\n\n### Customization\nAttention is a score from 0 to 100, mood the bullish minus the bearish share of mentions. `attentionJump` and `moodSwing` are the changes in points that get marked. Stocks below `minMentions` mentions are never marked. Up to 10 tickers use 3 requests per run, about 70 a month. Each further 10 add 3.\n\n### Limitations\nNumbers cover yesterday and today so far (UTC), so keep the run time fixed. A misspelled ticker shows no mentions. This is not investment advice.",
+        "width": 500,
+        "height": 640
+      },
+      "id": "08324272-9a55-6034-b2f5-0f227ac9a965",
+      "name": "Note -560 -120",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Settings and watchlist\nYour tickers are cleaned up and checked. The history table is created on the first run.",
+        "width": 880,
+        "height": 340,
+        "color": 7
+      },
+      "id": "83b78f6e-ca30-edd4-1832-bcaf3c320a8e",
+      "name": "Note 0 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Compare with the last brief\nOne request per source covers 10 tickers. The history holds what you saw last time.",
+        "width": 660,
+        "height": 340,
+        "color": 7
+      },
+      "id": "cc0988d0-72cf-5dbb-aec7-84d2642bb20d",
+      "name": "Note 900 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        900,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Send and remember\nReadings are saved after the email went out. A second run on the same day replaces the readings, but sends the email again.",
+        "width": 660,
+        "height": 340,
+        "color": 7
+      },
+      "id": "c157a865-a1ae-7399-3a3d-1613c9d5653e",
+      "name": "Note 1580 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "eedbf642-9e0d-1854-2aa6-9d821b731004",
+      "name": "Every weekday at 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        60,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "514671e2-0f43-0a96-cc3b-d95541ba95c6",
+              "name": "tickers",
+              "value": "NVDA, TSLA, AAPL, AMD, PLTR",
+              "type": "string"
+            },
+            {
+              "id": "147e511a-1260-b524-af23-223b8bab4236",
+              "name": "emailFrom",
+              "value": "you@example.com",
+              "type": "string"
+            },
+            {
+              "id": "69e339d8-f6c3-f0ad-4610-d4dadfaad5fd",
+              "name": "emailTo",
+              "value": "you@example.com",
+              "type": "string"
+            },
+            {
+              "id": "7524f33b-0e97-276f-ce41-29dc71cee9ad",
+              "name": "attentionJump",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "f4d7065a-69fb-a831-5b65-7d51b55441e5",
+              "name": "moodSwing",
+              "value": 15,
+              "type": "number"
+            },
+            {
+              "id": "c917ef69-61b4-6adf-f388-6ac840c2e96b",
+              "name": "minMentions",
+              "value": 20,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f9d0134e-6158-17fe-118b-fccdc03082e7",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        280,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "watchlist_sentiment_history",
+        "columns": {
+          "column": [
+            {
+              "name": "ticker",
+              "type": "string"
+            },
+            {
+              "name": "briefDate",
+              "type": "string"
+            },
+            {
+              "name": "attention",
+              "type": "number"
+            },
+            {
+              "name": "mood",
+              "type": "number"
+            },
+            {
+              "name": "mentions",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "1fe3b49a-4a52-1edb-e9f8-abc839fb9a0f",
+      "name": "Create history table if missing",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        140
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const entries = $('Settings').first().json.tickers.split(/[\\s,;]+/).map((entry) => entry.replace(/^\\$/, '').toUpperCase()).filter(Boolean);\nconst tickers = [...new Set(entries)];\nconst valid = tickers.filter((ticker) => /^[A-Z0-9]{1,10}([.-][A-Z]{1,3})?$/.test(ticker));\nif (valid.length === 0) {\n  throw new Error('No valid ticker in Settings. Use a list such as NVDA, TSLA, AAPL.');\n}\nconst skipped = tickers.filter((ticker) => !valid.includes(ticker));\nreturn valid.map((ticker) => ({ json: { ticker, skipped } }));"
+      },
+      "id": "dcfb434d-8619-77f2-f785-0c019db72032",
+      "name": "Check watchlist",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "enrichIncomingItems",
+        "tickerField": "ticker",
+        "targetField": "sentiment",
+        "sources": [
+          "reddit",
+          "x",
+          "news"
+        ],
+        "days": 2,
+        "includeSources": true
+      },
+      "id": "8fd0efa2-1b13-2612-e808-23a4922c3542",
+      "name": "Get watchlist sentiment",
+      "type": "n8n-nodes-market-sentiment.marketSentiment",
+      "typeVersion": 1,
+      "position": [
+        960,
+        140
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "watchlist_sentiment_history"
+        },
+        "limit": 1000,
+        "orderBy": true,
+        "orderByColumn": "briefDate",
+        "orderByDirection": "DESC"
+      },
+      "id": "20db25fe-4dd3-5d16-5b75-1c712e6e40a7",
+      "name": "Load earlier readings",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1180,
+        140
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const { attentionJump, moodSwing, minMentions } = $('Settings').first().json;\nconst today = $now.toUTC().toISODate();\nconst escapeHtml = (text) => String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst signed = (value) => (value > 0 ? '+' : '') + value;\n\n// Rows arrive newest first, so the first earlier row per ticker is the last brief.\nconst previousByTicker = new Map();\nfor (const { json: row } of $input.all()) {\n  if (row.ticker && row.briefDate < today && !previousByTicker.has(row.ticker)) previousByTicker.set(row.ticker, row);\n}\n\nconst stocks = $('Get watchlist sentiment').all().map(({ json: { ticker, sentiment } }) => {\n  const sources = Object.values(sentiment?.sources ?? {});\n  const rated = sources.filter((source) => source.activity > 0 && source.bullishPct !== null && source.bearishPct !== null);\n  const mentions = sources.reduce((sum, source) => sum + (source.activity ?? 0), 0);\n  const ratedMentions = rated.reduce((sum, source) => sum + source.activity, 0);\n  // Mood is bullish minus bearish percent, weighted by mentions.\n  const mood = ratedMentions\n    ? Math.round(rated.reduce((sum, source) => sum + (source.bullishPct - source.bearishPct) * source.activity, 0) / ratedMentions)\n    : null;\n  const attention = Math.round(sentiment?.averageBuzz ?? 0);\n  const previous = previousByTicker.get(ticker);\n  const changes = [];\n  if (previous && Math.max(mentions, previous.mentions) >= minMentions) {\n    const attentionChange = attention - previous.attention;\n    if (Math.abs(attentionChange) >= attentionJump) changes.push('attention ' + signed(attentionChange));\n    if (mood !== null && previous.mood !== null && Math.abs(mood - previous.mood) >= moodSwing) {\n      changes.push('mood ' + signed(previous.mood) + ' to ' + signed(mood));\n    }\n  }\n  return {\n    ticker, company: sentiment?.companyName ?? '', attention, mood, mentions, changes, previousDate: previous?.briefDate,\n    bySource: ['reddit', 'x', 'news'].map((key) => sentiment?.sources?.[key]?.activity ?? 0),\n  };\n}).sort((a, b) => b.changes.length - a.changes.length || b.attention - a.attention);\n\nconst moodLabel = (mood) => mood === null ? 'no rating' : (mood > 2 ? 'bullish ' : mood < -2 ? 'bearish ' : 'even ') + signed(mood);\nconst cell = (content, align = 'left') => '<td style=\"padding:8px;border-bottom:1px solid #ddd;text-align:' + align + '\">' + content + '</td>';\nconst rows = stocks.map((stock) => '<tr>'\n  + cell('<b>' + escapeHtml(stock.ticker) + '</b><br><small>' + escapeHtml(stock.company) + '</small>')\n  + cell(stock.attention, 'right')\n  + cell(moodLabel(stock.mood))\n  + stock.bySource.map((count) => cell(count, 'right')).join('')\n  + cell(stock.changes.length ? '<b>' + stock.changes.join(', ') + '</b>' : stock.mentions === 0 ? 'no mentions' : stock.previousDate ? 'no big change' : 'first reading')\n  + '</tr>').join('');\nconst head = ['Stock', 'Attention', 'Mood', 'Reddit', 'X', 'News', 'Since the last brief']\n  .map((title) => '<th style=\"padding:8px;text-align:' + (['Attention', 'Reddit', 'X', 'News'].includes(title) ? 'right' : 'left') + ';border-bottom:2px solid #333\">' + title + '</th>').join('');\nconst changed = stocks.filter((stock) => stock.changes.length).map((stock) => stock.ticker);\nconst skipped = $('Check watchlist').first().json.skipped;\n\nreturn [{ json: {\n  subject: 'Watchlist brief ' + today + ': ' + (changed.length ? 'changes in ' + changed.join(', ') : previousByTicker.size ? 'no big changes' : 'first readings'),\n  html: '<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\">'\n    + '<table style=\"border-collapse:collapse\"><tr>' + head + '</tr>' + rows + '</table>'\n    + '<p><small>Attention is the average Adanos Buzz Score of the three sources, from 0 to 100. Mood is the bullish minus the bearish share of mentions, in points. Reddit, X and News show the number of mentions yesterday and today so far (UTC).</small></p>'\n    + (skipped.length ? '<p>Skipped, not a valid ticker: ' + escapeHtml(skipped.join(', ')) + '</p>' : '')\n    + '<p><small>Data: <a href=\"https://adanos.com\">Adanos</a>. Not investment advice.</small></p></div>',\n  readings: stocks.map(({ ticker, attention, mood, mentions }) => ({ ticker, briefDate: today, attention, mood, mentions })),\n} }];"
+      },
+      "id": "43ac34e9-cfb4-9dea-f1cb-e064f5efa1b1",
+      "name": "Build the brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Settings').first().json.emailFrom }}",
+        "toEmail": "={{ $('Settings').first().json.emailTo }}",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "40cc6715-1419-2367-ce2f-84f7e7ad03fc",
+      "name": "Email the brief",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1640,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Build the brief').first().json.readings.map((json) => ({ json }));"
+      },
+      "id": "ae891ed1-68b3-9425-71c9-80e03936af3e",
+      "name": "List readings to save",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1860,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "watchlist_sentiment_history"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ticker",
+              "keyValue": "={{ $json.ticker }}"
+            },
+            {
+              "keyName": "briefDate",
+              "keyValue": "={{ $json.briefDate }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticker": "={{ $json.ticker }}",
+            "briefDate": "={{ $json.briefDate }}",
+            "attention": "={{ $json.attention }}",
+            "mood": "={{ $json.mood }}",
+            "mentions": "={{ $json.mentions }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticker",
+              "displayName": "ticker",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "briefDate",
+              "displayName": "briefDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "attention",
+              "displayName": "attention",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "mood",
+              "displayName": "mood",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "mentions",
+              "displayName": "mentions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "52a5bc97-5d71-649d-76fe-dbef0555ba79",
+      "name": "Save readings",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2080,
+        140
+      ]
+    }
+  ],
+  "connections": {
+    "Every weekday at 8:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Create history table if missing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create history table if missing": {
+      "main": [
+        [
+          {
+            "node": "Check watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check watchlist": {
+      "main": [
+        [
+          {
+            "node": "Get watchlist sentiment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get watchlist sentiment": {
+      "main": [
+        [
+          {
+            "node": "Load earlier readings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load earlier readings": {
+      "main": [
+        [
+          {
+            "node": "Build the brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the brief": {
+      "main": [
+        [
+          {
+            "node": "Email the brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email the brief": {
+      "main": [
+        [
+          {
+            "node": "List readings to save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List readings to save": {
+      "main": [
+        [
+          {
+            "node": "Save readings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

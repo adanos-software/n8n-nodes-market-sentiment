@@ -170,6 +170,8 @@ More workflow templates:
 - [Watchlist enrichment](./examples/watchlist-enrichment.workflow.json)
 - [Trending alert](./examples/trending-alert.workflow.json)
 
+Complete workflows with setup notes, written for the n8n template library, are in [templates](./templates).
+
 After import, select your `Adanos API` credential on the `Market Sentiment` node and run the workflow.
 
 ## Local runtime validation

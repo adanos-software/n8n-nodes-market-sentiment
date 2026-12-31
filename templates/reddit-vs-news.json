@@ -1,0 +1,579 @@
+{
+  "name": "Find stocks where Reddit and financial news disagree and post them to Discord",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### How it works\nThis workflow is for investors looking for research ideas. It finds stocks where Reddit is bullish while the news is bearish, or the other way round.\n\nEvery weekday afternoon it loads the 100 most discussed stocks from both sources and compares the mood of stocks on both lists. For the three widest gaps it asks why each side talks about the stock. You get both answers next to each other in Discord, and a data table keeps them so you can check later which side was right.\n\n### Setup\n1. Install the verified community node `n8n-nodes-market-sentiment` (tested with 0.1.6 on n8n 2.50.23) from the nodes panel, or on self-hosted n8n in **Settings > Community nodes**. [Installation help](https://docs.n8n.io/integrations/community-nodes/installation-and-management)\n2. Create a free API key at [adanos.com/register](https://adanos.com/register). The free plan has 250 requests a month and is for personal, non-commercial use.\n3. Add the key as an **Adanos API** credential in the two **Get ... stocks** nodes and the two **Ask why ...** nodes.\n4. In your Discord channel settings, create a webhook under **Integrations**. Add its URL as a Discord Webhook credential in **Post to Discord**.\n5. Set your time zone in the workflow settings, run the workflow once, then publish it.\n\n### Customization\n`minGap` is the smallest difference in mood, in points. Lower it for more results, or raise the mention limits for better supported ones. With `maxStocks` 3 a run uses up to 8 requests, about 180 a month.\n\n### Limitations\nWithout a clear disagreement nothing is posted. Mood is the bullish minus the bearish share of mentions, yesterday and today so far (UTC). The explanations are AI-generated from the last 7 days. This is not investment advice.",
+        "width": 500,
+        "height": 700
+      },
+      "id": "d5d6a5ee-4b03-7979-f63b-6a9999306fec",
+      "name": "Note -560 -220",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Settings and history\nThe history table is created on the first run.",
+        "width": 660,
+        "height": 600,
+        "color": 7
+      },
+      "id": "dcfef24b-b361-7a29-bc67-e45f6aa6ac17",
+      "name": "Note 0 -160",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Find opposite moods\nBoth sources need enough mentions, and one must be bullish while the other is bearish.",
+        "width": 660,
+        "height": 600,
+        "color": 7
+      },
+      "id": "903275ea-62ad-3d61-8563-6ccedd5c6b09",
+      "name": "Note 680 -160",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        680,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Ask both sides why\nA missing explanation does not stop the workflow.",
+        "width": 440,
+        "height": 600,
+        "color": 7
+      },
+      "id": "0922e800-cf50-373c-3fb7-261aa1a94b73",
+      "name": "Note 1360 -160",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Post and keep\nOne message per stock. A second run on the same day replaces the saved row, but posts again.",
+        "width": 660,
+        "height": 600,
+        "color": 7
+      },
+      "id": "b7bb8f96-61b2-347c-73d4-86ceca6aa5f6",
+      "name": "Note 1820 -160",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 17 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "e4075bd8-feba-b72e-5c3e-d2b86d74c32d",
+      "name": "Every weekday at 17:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        60,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1ac2f65-64e6-d0a3-b29a-3ee26472873d",
+              "name": "minRedditMentions",
+              "value": 15,
+              "type": "number"
+            },
+            {
+              "id": "8bd3ec7b-6703-447e-9896-39f29be290d7",
+              "name": "minNewsMentions",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "d594eb5b-a2c5-3819-d998-72e0898b6fdf",
+              "name": "minGap",
+              "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "11a63dac-d51a-3ff5-d9a4-3a17814ead81",
+              "name": "maxStocks",
+              "value": 3,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f9e74469-4057-09c4-0fcb-9c87167c83ca",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        280,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "reddit_news_disagreements",
+        "columns": {
+          "column": [
+            {
+              "name": "day",
+              "type": "string"
+            },
+            {
+              "name": "ticker",
+              "type": "string"
+            },
+            {
+              "name": "redditMood",
+              "type": "number"
+            },
+            {
+              "name": "newsMood",
+              "type": "number"
+            },
+            {
+              "name": "redditSays",
+              "type": "string"
+            },
+            {
+              "name": "newsSays",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "6689890b-b966-4286-a144-4aabc3488b84",
+      "name": "Create history table if missing",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        120
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "getTrendingStocks",
+        "source": "reddit",
+        "trendingDays": 2,
+        "limit": 100,
+        "assetType": "stock"
+      },
+      "id": "3dc3e648-70ec-2dac-5478-2c453e4e739b",
+      "name": "Get Reddit stocks",
+      "type": "n8n-nodes-market-sentiment.marketSentiment",
+      "typeVersion": 1,
+      "position": [
+        740,
+        20
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "operation": "getTrendingStocks",
+        "source": "news",
+        "trendingDays": 2,
+        "limit": 100,
+        "assetType": "stock"
+      },
+      "id": "0e94e997-136f-413f-3486-6ea2f0e2d0b3",
+      "name": "Get news stocks",
+      "type": "n8n-nodes-market-sentiment.marketSentiment",
+      "typeVersion": 1,
+      "position": [
+        740,
+        220
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {},
+      "id": "020bb9a1-8e54-9d01-1625-f4365e12e6a4",
+      "name": "Combine both lists",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        960,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { minRedditMentions, minNewsMentions, minGap, maxStocks } = $('Settings').first().json;\nconst enough = { reddit: minRedditMentions, news: minNewsMentions };\nconst byTicker = new Map();\nfor (const { json: row } of $input.all()) {\n  if (row.activity < enough[row.source] || row.bullishPct === null || row.bearishPct === null) continue;\n  const stock = byTicker.get(row.ticker) ?? { ticker: row.ticker, company: row.companyName };\n  stock[row.source] = { mood: row.bullishPct - row.bearishPct, mentions: row.activity };\n  byTicker.set(row.ticker, stock);\n}\nconst gap = (stock) => Math.abs(stock.reddit.mood - stock.news.mood);\nreturn [...byTicker.values()]\n  .filter((stock) => stock.reddit && stock.news && stock.reddit.mood * stock.news.mood < 0 && gap(stock) >= minGap)\n  .sort((a, b) => gap(b) - gap(a))\n  .slice(0, maxStocks)\n  .map((json) => ({ json }));"
+      },
+      "id": "ed383eab-eaef-d841-e9b9-d9e53111b49d",
+      "name": "Find disagreements",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.adanos.com/reddit/stocks/v1/stock/{{ encodeURIComponent($json.ticker) }}/explain",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "adanosApi",
+        "options": {}
+      },
+      "id": "3a2879c7-ce8b-7a5a-0bff-4e9fce1bde5d",
+      "name": "Ask why on Reddit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1420,
+        120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.adanos.com/news/stocks/v1/stock/{{ encodeURIComponent($('Find disagreements').item.json.ticker) }}/explain",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "adanosApi",
+        "options": {}
+      },
+      "id": "30a749fb-43c2-588e-179f-e872bfbfa92c",
+      "name": "Ask why in the news",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1640,
+        120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const signed = (value) => (value > 0 ? '+' : '') + value;\nconst day = $now.toUTC().toISODate();\nconst redditAnswers = $('Ask why on Reddit').all();\nreturn $('Find disagreements').all().map(({ json: stock }, index) => {\n  const redditSays = redditAnswers[index].json.explanation ?? 'No explanation available.';\n  const newsSays = $input.all()[index].json.explanation ?? 'No explanation available.';\n  const side = (name, { mood, mentions }, says) =>\n    '**' + name + '** is ' + (mood > 0 ? 'bullish' : 'bearish') + ' (' + signed(mood) + ', ' + mentions + ' mentions)\\n> ' + says.replace(/\\s+/g, ' ').slice(0, 700);\n  return {\n    json: {\n      day, ticker: stock.ticker, redditMood: stock.reddit.mood, newsMood: stock.news.mood, redditSays, newsSays,\n      message: '**' + stock.ticker + '** ' + (stock.company ?? '') + ' (why: AI summaries, last 7 days)\\n' + side('Reddit', stock.reddit, redditSays) + '\\n' + side('News', stock.news, newsSays),\n    },\n    pairedItem: index,\n  };\n});"
+      },
+      "id": "383ed35a-56d8-9087-7122-48b0c9cbdaca",
+      "name": "Write the comparison",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1880,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "cf3491cd-3a44-286b-8c14-b81ad7721104",
+      "name": "Post to Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        120
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Discord did not accept the message for {{ $('Write the comparison').item.json.ticker }}: {{ $json.error }}"
+      },
+      "id": "8c3defbe-fa17-0837-192a-39f4fb98ad8f",
+      "name": "Report failed post",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "reddit_news_disagreements"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "day",
+              "keyValue": "={{ $('Write the comparison').item.json.day }}"
+            },
+            {
+              "keyName": "ticker",
+              "keyValue": "={{ $('Write the comparison').item.json.ticker }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "day": "={{ $('Write the comparison').item.json.day }}",
+            "ticker": "={{ $('Write the comparison').item.json.ticker }}",
+            "redditMood": "={{ $('Write the comparison').item.json.redditMood }}",
+            "newsMood": "={{ $('Write the comparison').item.json.newsMood }}",
+            "redditSays": "={{ $('Write the comparison').item.json.redditSays }}",
+            "newsSays": "={{ $('Write the comparison').item.json.newsSays }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "day",
+              "displayName": "day",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ticker",
+              "displayName": "ticker",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "redditMood",
+              "displayName": "redditMood",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "newsMood",
+              "displayName": "newsMood",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "redditSays",
+              "displayName": "redditSays",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "newsSays",
+              "displayName": "newsSays",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "88471148-5b89-9150-ee43-03e23b92d5ab",
+      "name": "Save the disagreement",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2320,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Every weekday at 17:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Create history table if missing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create history table if missing": {
+      "main": [
+        [
+          {
+            "node": "Get Reddit stocks",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get news stocks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Reddit stocks": {
+      "main": [
+        [
+          {
+            "node": "Combine both lists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get news stocks": {
+      "main": [
+        [
+          {
+            "node": "Combine both lists",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Combine both lists": {
+      "main": [
+        [
+          {
+            "node": "Find disagreements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find disagreements": {
+      "main": [
+        [
+          {
+            "node": "Ask why on Reddit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask why on Reddit": {
+      "main": [
+        [
+          {
+            "node": "Ask why in the news",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask why in the news": {
+      "main": [
+        [
+          {
+            "node": "Write the comparison",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the comparison": {
+      "main": [
+        [
+          {
+            "node": "Post to Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Discord": {
+      "main": [
+        [
+          {
+            "node": "Save the disagreement",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report failed post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
