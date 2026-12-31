@@ -100,7 +100,7 @@ Attention is a score from 0 to 100, mood the bullish minus the bearish share of 
 
 ### Limitations
 Numbers cover yesterday and today so far (UTC), so keep the run time fixed. A misspelled ticker shows no mentions. This is not investment advice.
-`, [-560, -120], 500, 640),
+`, [-560, -120], 500, 740),
 		section('## Settings and watchlist\nYour tickers are cleaned up and checked. The history table is created on the first run.', 0, 880),
 		section('## Compare with the last brief\nOne request per source covers 10 tickers. The history holds what you saw last time.', 900, 660),
 		section('## Send and remember\nReadings are saved after the email went out. A second run on the same day replaces the readings, but sends the email again.', 1580, 660),
@@ -404,7 +404,7 @@ With \`mentionsFactor\` 2 you get an alert at twice or half the usual mentions. 
 
 ### Limitations
 The first run uses 28 requests, each later run one. Free plans see 30 days of history, so keep \`baselineDays\` between 14 and 27. Running it twice on one day sends the alert again. Tested on n8n 2.50.23. This is not investment advice.
-`, [-560, -140], 500, 720),
+`, [-560, -140], 500, 740),
 		section('## Find missing days\nOnly days that are not in the table yet are requested, plus yesterday.', 0, 1100),
 		section('## Fetch and store\nOne request per day. Days are UTC days.', 1120, 660),
 		section('## Compare with usual days\nUsual means the median of the four weeks before, so one extreme day does not distort it.', 1800, 440),
