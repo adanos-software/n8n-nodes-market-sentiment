@@ -1,0 +1,583 @@
+{
+  "name": "Email an alert when Reddit crypto talk is unusually loud, quiet, bullish or bearish",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### How it works\nThis workflow is for crypto holders who want a warning when Reddit gets unusually loud, quiet, bullish or bearish, without reading it every day.\n\nEvery morning it saves the previous day's number of crypto mentions and their mood in an n8n data table. It compares that day with the four weeks before. You get an email only when a day becomes unusual, with the five tokens that got the most attention.\n\nThe first run fetches the past four weeks, so the comparison works right away. Days missed while n8n was offline are added on the next run.\n\n### Setup\n1. Create a free API key at [adanos.com/register](https://adanos.com/register). The free plan has 250 requests a month and is for personal, non-commercial use.\n2. In **Get daily crypto mood**, create a Header Auth credential. Set the name to `X-API-Key` and the value to your key.\n3. Add your mail server as an SMTP credential in **Email the alert**.\n4. Enter your email addresses in **Settings** and set your time zone in the workflow settings.\n5. For a test email, set `mentionsFactor` to 1 and `repeatAlerts` to true, then run the workflow. Change both back and publish.\n\n### Customization\nWith `mentionsFactor` 2 you get an alert at twice or half the usual mentions. `moodPoints` is how far the mood must move from its usual value. Raise both for fewer alerts. Set `repeatAlerts` to true to hear about every day of a longer spike.\n\n### Limitations\nThe first run uses 28 requests, each later run one. Free plans see 30 days of history, so keep `baselineDays` between 14 and 27. Running it twice on one day sends the alert again. Tested on n8n 2.50.23. This is not investment advice.",
+        "width": 500,
+        "height": 740
+      },
+      "id": "fade90a4-4e74-c22e-d099-6d3a7fea48b9",
+      "name": "Note -560 -140",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Find missing days\nOnly days that are not in the table yet are requested, plus yesterday.",
+        "width": 1100,
+        "height": 340,
+        "color": 7
+      },
+      "id": "42611c83-dc3d-92a0-31c3-1cf36a3afceb",
+      "name": "Note 0 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Fetch and store\nOne request per day. Days are UTC days.",
+        "width": 660,
+        "height": 340,
+        "color": 7
+      },
+      "id": "25de3e1d-8c8b-3e6e-b030-6b4b4b942324",
+      "name": "Note 1120 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Compare with usual days\nUsual means the median of the four weeks before, so one extreme day does not distort it.",
+        "width": 440,
+        "height": 340,
+        "color": 7
+      },
+      "id": "eff33b3c-720d-6ba7-dd34-2fb2f9ac7a01",
+      "name": "Note 1800 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Alert\nNormal days, and further days of the same spike, end here without an email.",
+        "width": 440,
+        "height": 340,
+        "color": 7
+      },
+      "id": "1e90ecb2-9252-9107-0d68-bddd59536e71",
+      "name": "Note 2260 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * *"
+            }
+          ]
+        }
+      },
+      "id": "9ad1f364-bb55-9809-ce6a-be8ef7be575b",
+      "name": "Every day at 7:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        60,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "147e511a-1260-b524-af23-223b8bab4236",
+              "name": "emailFrom",
+              "value": "you@example.com",
+              "type": "string"
+            },
+            {
+              "id": "69e339d8-f6c3-f0ad-4610-d4dadfaad5fd",
+              "name": "emailTo",
+              "value": "you@example.com",
+              "type": "string"
+            },
+            {
+              "id": "7c264687-9a51-69f2-fa6a-caa07850ee58",
+              "name": "baselineDays",
+              "value": 27,
+              "type": "number"
+            },
+            {
+              "id": "9031480b-5ead-d831-be54-712075571e5b",
+              "name": "mentionsFactor",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "e352f953-a765-081b-d139-f77be4758b71",
+              "name": "moodPoints",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "73852457-16dc-c4e3-b7a5-c8135d0419cc",
+              "name": "repeatAlerts",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c3387b3e-7df2-3b02-a881-fa6a254a5b41",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        280,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "crypto_reddit_history",
+        "columns": {
+          "column": [
+            {
+              "name": "day",
+              "type": "string"
+            },
+            {
+              "name": "mentions",
+              "type": "number"
+            },
+            {
+              "name": "mood",
+              "type": "number"
+            },
+            {
+              "name": "topTokens",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "e628e1fd-c65f-7e16-2d66-f9c004356131",
+      "name": "Create history table if missing",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        140
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "crypto_reddit_history"
+        },
+        "limit": 100,
+        "orderBy": true,
+        "orderByColumn": "day",
+        "orderByDirection": "DESC"
+      },
+      "id": "f6b03d21-dd39-f3c1-cc83-4483df050f13",
+      "name": "Load stored days",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        140
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const stored = new Set($input.all().map((item) => item.json.day));\nconst yesterday = $now.toUTC().minus({ days: 1 });\nconst days = Array.from({ length: $('Settings').first().json.baselineDays + 1 }, (_, back) => yesterday.minus({ days: back }).toISODate());\nreturn days.filter((day, back) => back === 0 || !stored.has(day)).map((day) => ({ json: { day } }));"
+      },
+      "id": "84717993-f92a-d5fa-ccdd-67bed9da19c2",
+      "name": "List missing days",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        940,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.adanos.com/reddit/crypto/v1/market-sentiment",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "from",
+              "value": "={{ $json.day }}"
+            },
+            {
+              "name": "to",
+              "value": "={{ $json.day }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 1000
+            }
+          }
+        }
+      },
+      "id": "47bc2f9f-2f45-aa5d-8361-5c9bf93708ba",
+      "name": "Get daily crypto mood",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        140
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(({ json: reading }, index) => ({\n  json: {\n    day: $('List missing days').all()[index].json.day,\n    mentions: reading.mentions,\n    // Mood is bullish minus bearish percent.\n    mood: reading.bullish_pct === null ? null : reading.bullish_pct - reading.bearish_pct,\n    topTokens: reading.drivers.map((token) => token.symbol + ' (' + token.mentions + ')').join(', '),\n  },\n  pairedItem: index,\n}));"
+      },
+      "id": "7fa4652d-0a78-8632-41a9-4ae7a65a7382",
+      "name": "Shape daily readings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "crypto_reddit_history"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "day",
+              "keyValue": "={{ $json.day }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "day": "={{ $json.day }}",
+            "mentions": "={{ $json.mentions }}",
+            "mood": "={{ $json.mood }}",
+            "topTokens": "={{ $json.topTokens }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "day",
+              "displayName": "day",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "mentions",
+              "displayName": "mentions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "mood",
+              "displayName": "mood",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "topTokens",
+              "displayName": "topTokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "7fece6ad-8036-8b22-f7c6-233e385b6d22",
+      "name": "Save daily readings",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1620,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "crypto_reddit_history"
+        },
+        "limit": 100,
+        "orderBy": true,
+        "orderByColumn": "day",
+        "orderByDirection": "DESC"
+      },
+      "id": "f3f10e08-4af0-7c60-8d45-b8af871ab98e",
+      "name": "Load four weeks",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1860,
+        140
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const { baselineDays, mentionsFactor, moodPoints, repeatAlerts } = $('Settings').first().json;\nconst day = $now.toUTC().minus({ days: 1 }).toISODate();\nconst rows = $input.all().map((item) => item.json);\nconst current = rows.find((row) => row.day === day);\nconst baseline = rows.filter((row) => row.day < day).slice(0, baselineDays);\nif (!current || baseline.length < 14) {\n  throw new Error('Not enough history for ' + day + '. Found ' + baseline.length + ' earlier days, need 14.');\n}\n\nconst median = (key) => {\n  const values = baseline.map((row) => row[key]).filter((value) => value !== null).sort((a, b) => a - b);\n  const middle = Math.floor(values.length / 2);\n  return values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2;\n};\nconst usualMentions = median('mentions');\nconst usualMood = median('mood');\nconst verdictsOf = ({ mentions, mood }) => [\n  mentions >= usualMentions * mentionsFactor ? 'unusually loud' : mentions <= usualMentions / mentionsFactor ? 'unusually quiet' : null,\n  mood === null ? null : mood >= usualMood + moodPoints ? 'unusually bullish' : mood <= usualMood - moodPoints ? 'unusually bearish' : null,\n].filter(Boolean);\n// After a gap or on the first run, nobody was told about the day before.\nconst dayBefore = $('List missing days').all().length > 1 ? [] : verdictsOf(baseline[0]);\nconst verdicts = verdictsOf(current).filter((verdict) => repeatAlerts || !dayBefore.includes(verdict));\n\nconst escapeHtml = (text) => String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nreturn [{ json: {\n  unusual: verdicts.length > 0,\n  subject: 'Reddit crypto talk was ' + verdicts.join(' and ') + ' on ' + day,\n  html: '<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\"><ul>'\n    + '<li><b>Mentions: ' + current.mentions + '</b>, usually ' + Math.round(usualMentions) + '</li>'\n    + '<li><b>Mood: ' + (current.mood ?? 'no rating') + '</b>, usually ' + Math.round(usualMood) + '</li>'\n    + '</ul><p>Tokens with the most attention, with mentions: ' + escapeHtml(current.topTokens) + '</p>'\n    + '<p><small>Mood is the bullish minus the bearish share of mentions. The usual value is the median of the ' + baseline.length + ' days before. '\n    + 'Data: <a href=\"https://adanos.com\">Adanos</a>. Not investment advice.</small></p></div>',\n} }];"
+      },
+      "id": "c9beb889-c1ce-fe59-7d07-4df4228e68b3",
+      "name": "Compare with usual days",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "6bd0973b-8390-1130-9456-cb8fc8023dce",
+              "leftValue": "={{ $json.unusual }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "76719698-55c5-7101-8289-cd1223e986df",
+      "name": "Unusual day?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2320,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Settings').first().json.emailFrom }}",
+        "toEmail": "={{ $('Settings').first().json.emailTo }}",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "66c0d772-13b2-5c4e-ec87-829d54c8dbd0",
+      "name": "Email the alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2540,
+        140
+      ]
+    }
+  ],
+  "connections": {
+    "Every day at 7:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Create history table if missing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create history table if missing": {
+      "main": [
+        [
+          {
+            "node": "Load stored days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load stored days": {
+      "main": [
+        [
+          {
+            "node": "List missing days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List missing days": {
+      "main": [
+        [
+          {
+            "node": "Get daily crypto mood",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get daily crypto mood": {
+      "main": [
+        [
+          {
+            "node": "Shape daily readings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape daily readings": {
+      "main": [
+        [
+          {
+            "node": "Save daily readings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save daily readings": {
+      "main": [
+        [
+          {
+            "node": "Load four weeks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load four weeks": {
+      "main": [
+        [
+          {
+            "node": "Compare with usual days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare with usual days": {
+      "main": [
+        [
+          {
+            "node": "Unusual day?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unusual day?": {
+      "main": [
+        [
+          {
+            "node": "Email the alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
